@@ -81,7 +81,7 @@ Module.register("MMM-Kermis", {
             if (typeof key === "string" && Object.prototype.hasOwnProperty.call(overrides, key) &&
                 ["klein", "middel", "groot"].includes(overrides[key])) return overrides[key];
         }
-        return ["klein", "middel", "groot"].includes(item.formaat) ? item.formaat : "klein";
+        return ["klein", "middel", "groot"].includes(item.formaat) ? item.formaat : "onbekend";
     },
 
     getDom() {
@@ -135,12 +135,13 @@ Module.register("MMM-Kermis", {
         const icoonMap = {
             klein: "🎪",
             middel: "🎠",
-            groot: "🎡"
+            groot: "🎡",
+            onbekend: "🎟️"
         };
 
         const icoon = document.createElement("span");
         icoon.className = "kermis-icoon";
-        icoon.innerText = icoonMap[formaat] || "🎪";
+        icoon.innerText = icoonMap[formaat] || icoonMap.onbekend;
 
         const tekst = document.createElement("div");
         tekst.style.display = "flex";

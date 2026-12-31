@@ -1,4 +1,4 @@
-# MMM-Kermis v2.1.0
+# MMM-Kermis v2.1.1
 
 MagicMirror²-module met automatische, regionale weergave van kermissen via
 [Kermis.nl MCP](https://kermis.nl/voor-ontwikkelaars/). De bestaande kaartjes,
@@ -54,9 +54,7 @@ zoekgebied. Zet `mcpAllowed` pas na toestemming op true.
         daysAhead: 90,
         refreshInterval: 12 * 60 * 60 * 1000,
         showMaxItems: 5,
-        sizeOverrides: {
-            "Helmond": "groot"
-        }
+        sizeOverrides: {}
     }
 },
 ```
@@ -85,12 +83,15 @@ een gerichtere selectie. Geen bulkexport of paginering.
 | klein | 🎪 | groen |
 | middel | 🎠 | oranje |
 | groot | 🎡 | rood |
+| onbekend (null) | 🎟️ | grijs |
 
 De API geeft het veld `omvang`, maar gebruikt niet altijd een van deze drie
 formaten (bijvoorbeeld de generieke waarde "kermis"). De module neemt een
-expliciet klein/middel/groot over en gebruikt anders het bestaande tent-icoon
-met groene rand als neutrale weergaveconventie, niet als feitelijke classificatie.
-Via `sizeOverrides` kan het formaat voor specifieke kermissen worden aangepast.
+expliciet klein/middel/groot over en gebruikt voor `null` of een onbekende
+waarde een kaartjesicoon met grijze rand. De gegevens in kermisdata.json
+worden niet gewijzigd door de weergave. Via `sizeOverrides` kan het formaat
+voor specifieke kermissen worden aangepast. Laat de instelling leeg (`{}`)
+als je de omvang uit de bron wilt gebruiken zonder handmatige correcties.
 Een exacte detail-URL heeft voorrang op een naam, die weer voorrang heeft op
 een plaatsnaam. De getoonde titel blijft de plaatsnaam.
 

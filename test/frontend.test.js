@@ -40,9 +40,21 @@ test("originele iconen, CSS-classes, datum en countdown blijven behouden", () =>
     }
 });
 
-test("onbekende grootte gebruikt tent en overrides werken in volgorde", () => {
+test("onbekende grootte gebruikt grijze kaart en kaartjesicoon", () => {
     const mod = frontend();
-    assert.equal(mod.getSize(item), "klein");
+    for (const formaat of [null, undefined, "", "kermis", "onbekend"]) {
+        const card = mod.createItem({ ...item, formaat });
+        assert.equal(mod.getSize({ ...item, formaat }), "onbekend");
+        assert.equal(card.className, "kermis-item onbekend");
+        assert.equal(card.children[0].innerText, "🎟️");
+    }
+    const css = fs.readFileSync(path.join(__dirname, "../MMM-Kermis.css"), "utf8");
+    assert.match(css, /\.MMM-Kermis \.kermis-item\.onbekend\s*\{\s*border-left: 5px solid #9e9e9e;/);
+});
+
+test("handmatige overrides blijven werken en hebben voorrang", () => {
+    const mod = frontend();
+    assert.equal(mod.getSize(item), "onbekend");
     mod.config.sizeOverrides = { Voorbeeld: "groot", Voorjaarskermis: "middel", [item.url]: "klein" };
     assert.equal(mod.getSize(item), "klein");
     delete mod.config.sizeOverrides[item.url];
