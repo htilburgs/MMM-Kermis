@@ -1,4 +1,4 @@
-# MMM-Kermis v2.0.0
+# MMM-Kermis v2.1.0
 
 MagicMirror²-module met automatische, regionale weergave van kermissen via
 [Kermis.nl MCP](https://kermis.nl/voor-ontwikkelaars/). De bestaande kaartjes,
@@ -10,10 +10,11 @@ Kermis.nl biedt de openbare MCP-koppeling voor vraaggestuurd gebruik; structuree
 vullen of herpubliceren van een eigen agenda/databank is volgens de voorwaarden
 niet toegestaan. Vraag eerst toestemming via **info@kermis.nl** voor periodieke
 weergave op je MagicMirror. Zet daarna `mcpAllowed: true`. De module doet zonder
-die instelling geen externe verzoeken. Hij bewaart alleen de beperkte recente
-zoekresultaten tijdelijk in het geheugen, schrijft geen kermisgegevens naar disk
-en vereist geen sleutel of account. Iedere titel linkt naar de detailpagina en
-de bronvermelding blijft zichtbaar.
+die instelling geen externe verzoeken. Standaard bewaart hij de resultaten
+tijdelijk in het geheugen. Voor lokale opslag in `kermisdata.json` is aparte
+toestemming nodig: zet na die toestemming ook `persistCache: true`. Er is geen
+sleutel of account nodig. Iedere titel linkt naar de detailpagina en de
+bronvermelding blijft zichtbaar.
 
 ## Installatie
 
@@ -46,6 +47,7 @@ zoekgebied. Zet `mcpAllowed` pas na toestemming op true.
     header: "Mijn Kermissen",
     config: {
         mcpAllowed: false, // true na toestemming van Kermis.nl
+        persistCache: false, // true na toestemming voor lokale opslag
         place: "Helmond",
         province: "",
         radiusKm: 25,
@@ -62,6 +64,7 @@ zoekgebied. Zet `mcpAllowed` pas na toestemming op true.
 | Optie | Standaard | Betekenis |
 | --- | --- | --- |
 | mcpAllowed | false | Alleen true na toestemming voor periodieke weergave |
+| persistCache | false | Bewaar het laatste zoekresultaat in kermisdata.json, na toestemming voor lokale opslag |
 | place | "" | Naam van plaats, als exacte zoekterm of middelpunt |
 | province | "" | Optioneel: provincie zoeken, desgewenst ook exacte place. Bij een provincie wordt de straal niet gebruikt |
 | radiusKm | 25 | 1–50 km rondom place, of null voor alleen die plaats |
@@ -100,11 +103,41 @@ eerder succesvol resultaat maximaal 48 uur zichtbaar, met een melding dat dit
 de laatst opgehaalde gegevens zijn. De module wacht minstens een uur voor een
 nieuwe poging en respecteert een langere Retry-After van de server.
 
-## Upgrade vanaf v1.1.1
+## Bestandscache (nieuw in v2.1.0)
 
-De oude beheerinterface op poort 3001 wordt niet meer gestart; de nieuwe module
-leest en schrijft `kermisdata.json` niet. Bewaar je oude JSON-bestand als je
-handmatig ingevoerde kermissen wilt bewaren. De oorspronkelijke CSS-regels en
+Met `mcpAllowed: true` én `persistCache: true` schrijft de module na een
+succesvolle ophaalactie het bestand
+`~/MagicMirror/modules/MMM-Kermis/kermisdata.json`.
+Het JSON-object bevat bron, `fetchedAt` (UTC), zoekinstellingen, eventuele
+afkapping en de genormaliseerde lijst onder `items`. Er wordt geen historie
+bijgehouden. Bij meerdere module-instanties staat alleen het laatst succesvol
+opgeslagen zoekgebied in het bestand; de andere zoekgebieden hebben hun eigen
+geheugencache.
+
+Na een herstart wordt de bestandscache gebruikt als de zoekinstellingen
+overeenkomen en de ophaaldatum maximaal 48 uur oud is. De module respecteert
+vervolgens het ingestelde verversinterval. Verlopen kermissen worden niet
+getoond. Bij een netwerkfout blijven eerdere resultaten maximaal 48 uur na
+het ophalen bruikbaar. Het bestand zelf blijft staan tot een geslaagde
+verversing of totdat je het handmatig verwijdert. Een andere regio leest de
+oude gegevens niet in. Met `persistCache: false` wordt het bestand niet
+gelezen, gewijzigd of automatisch verwijderd.
+
+De module vervangt het cachebestand atomair. Een oud handmatig JSON-bestand of
+onbekend/beschadigd formaat krijgt vóór vervanging een unieke
+`kermisdata.json.backup-*.bak`-kopie. Bij een schrijffout blijft de
+geheugencache bruikbaar. Bekijk het bestand met:
+
+```bash
+cd ~/MagicMirror/modules/MMM-Kermis
+cat kermisdata.json
+```
+
+## Upgrade vanaf v1.1.1 of v2.0.0
+
+De oude beheerinterface op poort 3001 wordt niet meer gestart. Bewaar je oude
+JSON-bestand als je handmatig ingevoerde kermissen wilt bewaren. De ZIP bevat
+bewust geen leeg kermisdata.json-bestand. De oorspronkelijke CSS-regels en
 icoonkeuzes blijven intact. Er is alleen een compacte verplichte bronvermelding
 en de plaatsnaam is een link geworden. Na aanpassing van config.js, herstart
 MagicMirror (bijvoorbeeld met `pm2 restart MagicMirror` wanneer dat de naam is

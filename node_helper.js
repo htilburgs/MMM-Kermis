@@ -1,11 +1,14 @@
 "use strict";
 
 const NodeHelper = require("node_helper");
-const { KermisService } = require("./lib/kermis-mcp");
+const path = require("node:path");
+const { DiskCache, KermisService } = require("./lib/kermis-mcp");
 
 module.exports = NodeHelper.create({
     start() {
-        this.service = new KermisService();
+        this.service = new KermisService({
+            diskCache: new DiskCache(path.join(__dirname, "kermisdata.json"))
+        });
     },
 
     async socketNotificationReceived(notification, payload) {

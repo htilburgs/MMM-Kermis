@@ -4,6 +4,7 @@ Module.register("MMM-Kermis", {
         refreshInterval: 12 * 60 * 60 * 1000, // API: minimaal 6 uur
         showMaxItems: null,
         mcpAllowed: false, // Pas true na toestemming van Kermis.nl
+        persistCache: false, // Pas true na toestemming voor lokale opslag
         place: "",
         province: "",
         radiusKm: 25, // null = alleen de opgegeven plaats
