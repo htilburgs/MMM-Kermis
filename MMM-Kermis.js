@@ -1,8 +1,14 @@
 Module.register("MMM-Kermis", {
 
     defaults: {
-        refreshInterval: 60 * 1000, // 1 minuut
-        showMaxItems: null          // standaard: geen limiet
+        refreshInterval: 12 * 60 * 60 * 1000, // API: minimaal 6 uur
+        showMaxItems: null,
+        mcpAllowed: false, // Pas true na toestemming van Kermis.nl
+        place: "",
+        province: "",
+        radiusKm: 25, // null = alleen de opgegeven plaats
+        daysAhead: 90,
+        sizeOverrides: {} // plaatsnaam, evenementnaam of kermis-URL: klein/middel/groot
     },
 
     getStyles() {
@@ -11,40 +17,91 @@ Module.register("MMM-Kermis", {
 
     start() {
         this.items = [];
-        this.sendSocketNotification("GET_KERMIS_DATA");
+        this.status = "loading";
+        this.truncated = false;
+        this.requestData();
+        // De helper bewaakt het API-interval. De minuut-tik werkt de afteller bij.
+        this.kermisTimer = setInterval(() => {
+            this.requestData();
+        }, 60 * 1000);
+    },
 
-        setInterval(() => {
-            this.sendSocketNotification("GET_KERMIS_DATA");
-        }, this.config.refreshInterval);
+    requestData() {
+        this.sendSocketNotification("GET_KERMIS_DATA", {
+            identifier: this.identifier,
+            config: this.config
+        });
     },
 
     socketNotificationReceived(notification, payload) {
-        if (notification === "KERMIS_DATA") {
-            this.items = payload || [];
+        if (notification === "KERMIS_DATA" && payload && payload.identifier === this.identifier) {
+            this.items = payload.items || [];
+            this.status = payload.status;
+            this.message = payload.message;
+            this.truncated = payload.truncated === true;
             this.updateDom();
         }
+    },
+
+    todayIso() {
+        const parts = new Intl.DateTimeFormat("en-CA", {
+            timeZone: "Europe/Amsterdam", year: "numeric", month: "2-digit", day: "2-digit"
+        }).formatToParts(new Date());
+        const get = type => parts.find(part => part.type === type).value;
+        return get("year") + "-" + get("month") + "-" + get("day");
+    },
+
+    emptyStatus(wrapper, text) {
+        const element = document.createElement("div");
+        element.className = "kermis-leeg";
+        element.innerText = text;
+        wrapper.appendChild(element);
+    },
+
+    appendSource(wrapper) {
+        const source = document.createElement("div");
+        source.className = "kermis-bron";
+        const link = document.createElement("a");
+        link.href = "https://kermis.nl/";
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.innerText = "Kermis.nl";
+        source.appendChild(document.createTextNode("Bron: "));
+        source.appendChild(link);
+        source.appendChild(document.createTextNode(" · Controleer actuele datums op Kermis.nl."));
+        if (this.truncated) source.appendChild(document.createTextNode(" Max. 25 resultaten van de bron."));
+        if (this.status === "stale") source.appendChild(document.createTextNode(" · Laatst opgehaalde gegevens."));
+        wrapper.appendChild(source);
+    },
+
+    getSize(item) {
+        const overrides = this.config.sizeOverrides || {};
+        for (const key of [item.url, item.naam, item.locatie]) {
+            if (typeof key === "string" && Object.prototype.hasOwnProperty.call(overrides, key) &&
+                ["klein", "middel", "groot"].includes(overrides[key])) return overrides[key];
+        }
+        return ["klein", "middel", "groot"].includes(item.formaat) ? item.formaat : "klein";
     },
 
     getDom() {
         const wrapper = document.createElement("div");
         wrapper.className = "kermis-wrapper";
 
-        if (!this.items.length) {
-            wrapper.innerHTML = `<div class="kermis-leeg">Geen geplande kermissen</div>`;
+        const messages = {
+            loading: "Kermissen ophalen…",
+            disabled: "Automatisch ophalen nog niet geactiveerd",
+            config: this.message || "Controleer de configuratie",
+            error: "Kermisgegevens tijdelijk niet beschikbaar"
+        };
+        if (messages[this.status]) {
+            this.emptyStatus(wrapper, messages[this.status]);
             return wrapper;
         }
 
-        const vandaag = new Date();
-        vandaag.setHours(0, 0, 0, 0);
-
+        const vandaag = this.todayIso();
         let zichtbaar = this.items
-            .filter(item => {
-                if (item.voltooid) return false;
-                const eind = new Date(item.tot);
-                eind.setHours(23, 59, 59, 999);
-                return eind >= vandaag;
-            })
-            .sort((a, b) => new Date(a.van) - new Date(b.van));
+            .filter(item => !item.voltooid && item.tot >= vandaag)
+            .sort((a, b) => a.van.localeCompare(b.van));
 
         // Limiteer aantal items als showMaxItems is ingesteld
         if (this.config.showMaxItems && zichtbaar.length > this.config.showMaxItems) {
@@ -52,7 +109,8 @@ Module.register("MMM-Kermis", {
         }
 
         if (!zichtbaar.length) {
-            wrapper.innerHTML = `<div class="kermis-leeg">Geen actuele kermissen</div>`;
+            this.emptyStatus(wrapper, "Geen actuele kermissen");
+            this.appendSource(wrapper);
             return wrapper;
         }
 
@@ -60,12 +118,14 @@ Module.register("MMM-Kermis", {
             wrapper.appendChild(this.createItem(item));
         });
 
+        this.appendSource(wrapper);
         return wrapper;
     },
 
     createItem(item) {
         const container = document.createElement("div");
-        container.className = `kermis-item ${item.formaat}`;
+        const formaat = this.getSize(item);
+        container.className = `kermis-item ${formaat}`;
         container.style.display = "flex";
         container.style.alignItems = "center";
         container.style.justifyContent = "space-between";
@@ -79,14 +139,21 @@ Module.register("MMM-Kermis", {
 
         const icoon = document.createElement("span");
         icoon.className = "kermis-icoon";
-        icoon.innerText = icoonMap[item.formaat] || "🎪";
+        icoon.innerText = icoonMap[formaat] || "🎪";
 
         const tekst = document.createElement("div");
         tekst.style.display = "flex";
         tekst.style.flexDirection = "column";
 
         const titel = document.createElement("strong");
-        titel.innerText = item.locatie;
+        const link = document.createElement("a");
+        link.className = "kermis-link";
+        link.href = item.url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.title = item.naam || item.locatie;
+        link.innerText = item.locatie;
+        titel.appendChild(link);
 
         const datum = document.createElement("div");
         datum.className = "kermis-datum";
@@ -108,23 +175,14 @@ Module.register("MMM-Kermis", {
     },
 
     calculateDaysUntil(dateString) {
-        const vandaag = new Date();
-        vandaag.setHours(0, 0, 0, 0);
-
-        const start = new Date(dateString);
-        start.setHours(0, 0, 0, 0);
-
-        const diffTime = start - vandaag;
-        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-        return diffDays < 0 ? 0 : diffDays;
+        const start = Date.parse(dateString + "T00:00:00Z");
+        const today = Date.parse(this.todayIso() + "T00:00:00Z");
+        return Math.max(0, (start - today) / (1000 * 60 * 60 * 24));
     },
 
     formatDate(dateString) {
-        return new Date(dateString).toLocaleDateString("nl-NL", {
-            day: "2-digit",
-            month: "2-digit",
-            year: "numeric"
-        });
+        const [year, month, day] = dateString.split("-");
+        return day + "-" + month + "-" + year;
     }
 
 });

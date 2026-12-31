@@ -1,13 +1,19 @@
 {
   "name": "MMM-Kermis",
-  "version": "1.0.0",
-  "description": "MagicMirror module voor kermissen",
+  "version": "2.0.0",
+  "description": "MagicMirror module voor kermissen via Kermis.nl MCP",
   "main": "MMM-Kermis.js",
   "scripts": {
-    "postinstall": "node scripts/install-font.js"
+    "test": "node --test"
   },
   "dependencies": {},
-  "keywords": ["magicmirror", "kermis"],
+  "keywords": [
+    "magicmirror",
+    "kermis"
+  ],
   "author": "",
-  "license": "MIT"
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  }
 }

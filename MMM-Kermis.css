@@ -112,3 +112,20 @@
         min-width: 50px;
     }
 }
+
+/* Bronvermelding; oorspronkelijke kaartjes en kleuren blijven ongewijzigd. */
+.MMM-Kermis .kermis-link,
+.MMM-Kermis .kermis-bron a {
+    color: inherit;
+    text-decoration: none;
+}
+.MMM-Kermis .kermis-link:hover,
+.MMM-Kermis .kermis-bron a:hover {
+    text-decoration: underline;
+}
+.MMM-Kermis .kermis-bron {
+    font-size: 10px;
+    opacity: 0.65;
+    line-height: 1.25;
+    padding: 3px 10px;
+}

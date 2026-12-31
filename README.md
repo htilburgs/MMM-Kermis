@@ -1,67 +1,118 @@
-# MMM-Kermis
-This a module for [Magic Mirror²](https://github.com/MichMich/MagicMirror). </br>
-This displays the Carnivals (Kermis), you can add, update and delete through a webinterface. </br>
-This module is only available in Dutch.
+# MMM-Kermis v2.0.0
 
-<img width="397" height="362" alt="image" src="https://github.com/user-attachments/assets/2da77f3e-68e4-4f88-ad0c-5a520aefa367" />
-<img width="837" height="684" alt="image" src="https://github.com/user-attachments/assets/bb315eb8-2015-4ef3-8e73-11ac1387026b" />
+MagicMirror²-module met automatische, regionale weergave van kermissen via
+[Kermis.nl MCP](https://kermis.nl/voor-ontwikkelaars/). De bestaande kaartjes,
+datumweergave, kleurindicatie, afteller en drie emoji-iconen zijn behouden.
 
+## Voor ingebruikname
 
-## Installation
-Clone this repository in your modules folder, and install dependencies:
+Kermis.nl biedt de openbare MCP-koppeling voor vraaggestuurd gebruik; structureel
+vullen of herpubliceren van een eigen agenda/databank is volgens de voorwaarden
+niet toegestaan. Vraag eerst toestemming via **info@kermis.nl** voor periodieke
+weergave op je MagicMirror. Zet daarna `mcpAllowed: true`. De module doet zonder
+die instelling geen externe verzoeken. Hij bewaart alleen de beperkte recente
+zoekresultaten tijdelijk in het geheugen, schrijft geen kermisgegevens naar disk
+en vereist geen sleutel of account. Iedere titel linkt naar de detailpagina en
+de bronvermelding blijft zichtbaar.
 
-```
-cd ~/MagicMirror/modules 
-git clone https://github.com/htilburgs/MMM-Kermis.git
-cd MMM-Kermis
-npm install 
-```
-## Update
-When you need to update this module:
+## Installatie
 
-```
+Plaats de bestanden in `~/MagicMirror/modules/MMM-Kermis` (bij een bestaande
+installatie eerst een back-up maken). Gebruik Node.js 18 of nieuwer, in de
+praktijk de Node-versie die je MagicMirror vereist.
+
+```bash
 cd ~/MagicMirror/modules/MMM-Kermis
-git pull
-npm install
+npm ci --ignore-scripts
+npm test
 ```
 
-## Configuration
-Go to the MagicMirror/config directory and edit the config.js file.
-Add the module to your modules array in your config.js.
+Er zijn geen npm-runtimeafhankelijkheden. Voor de oorspronkelijke emoji-iconen
+op Linux moet het pakket `fonts-noto-color-emoji` aanwezig zijn. Indien nodig:
 
+```bash
+sudo apt install fonts-noto-color-emoji
 ```
+
+## Configuratie
+
+Voorbeeld: Helmond en maximaal 25 km eromheen. Pas `place` aan naar je eigen
+zoekgebied. Zet `mcpAllowed` pas na toestemming op true.
+
+```javascript
 {
-  module: "MMM-Kermis",
-  position: "top_left",
-  header: "Mijn Kermissen",
-  disabled: false,
-  config: {
-          refreshInterval: 60 * 1000,   // 1 minuut
-          showMaxItems: 5               // null is geen limiet
-          }
+    module: "MMM-Kermis",
+    position: "top_left",
+    header: "Mijn Kermissen",
+    config: {
+        mcpAllowed: false, // true na toestemming van Kermis.nl
+        place: "Helmond",
+        province: "",
+        radiusKm: 25,
+        daysAhead: 90,
+        refreshInterval: 12 * 60 * 60 * 1000,
+        showMaxItems: 5,
+        sizeOverrides: {
+            "Helmond": "groot"
+        }
+    }
 },
 ```
 
-## Load Webinterface for updating the Carnivals (Kermissen)
-Open a browser and type ```http://serverip address:3001``` </br>
-So if for example you're MagicMirror is on 192.168.0.48 then you go to ```http://192.168.0.48:3001``` </br>
-The Webinterface for MMM-Kermis will be loaded and you will be able to:
+| Optie | Standaard | Betekenis |
+| --- | --- | --- |
+| mcpAllowed | false | Alleen true na toestemming voor periodieke weergave |
+| place | "" | Naam van plaats, als exacte zoekterm of middelpunt |
+| province | "" | Optioneel: provincie zoeken, desgewenst ook exacte place. Bij een provincie wordt de straal niet gebruikt |
+| radiusKm | 25 | 1–50 km rondom place, of null voor alleen die plaats |
+| daysAhead | 90 | Vooruitkijkperiode, 1–366 dagen |
+| refreshInterval | 43200000 | Extern verversinterval in ms, minimaal 6 uur, ook met oudere configuraties |
+| showMaxItems | null | Maximaal zichtbare kermissen (null = geen extra limiet) |
+| sizeOverrides | {} | Een formaat per exacte kermis-URL, evenementnaam of plaatsnaam |
 
-<img width="22" height="22" alt="image" src="https://github.com/user-attachments/assets/15a6e857-90fe-43d0-bc5a-22231cea98bd" />
-add Kermis</br>
-<img width="22" height="22" alt="image" src="https://github.com/user-attachments/assets/15a6e857-90fe-43d0-bc5a-22231cea98bd" />
-complete Kermis</br>
-<img width="22" height="22" alt="image" src="https://github.com/user-attachments/assets/15a6e857-90fe-43d0-bc5a-22231cea98bd" />
-delete Kermis</br>
-<img width="22" height="22" alt="image" src="https://github.com/user-attachments/assets/15a6e857-90fe-43d0-bc5a-22231cea98bd" />
-edit Kermis</br>
-<img width="22" height="22" alt="image" src="https://github.com/user-attachments/assets/15a6e857-90fe-43d0-bc5a-22231cea98bd" />
-sort Kermis information</br>
+De MCP-koppeling geeft maximaal 25 resultaten. Bij zoeken binnen een straal
+zijn die resultaten eerst geselecteerd op afstand; de module sorteert de
+ontvangen lijst vervolgens op begindatum. Gebruik een kleiner zoekgebied voor
+een gerichtere selectie. Geen bulkexport of paginering.
 
-</br>
-All the updates are instantly published on your Mirror
+## Iconen
 
-## Versions
-v1.0.0  - Initial release </br>
-v1.1.0  - Update for Chromium, install fonts-noto-color-emoji </br>
-v1.1.1  - Visuele aanpassingen en showMaxItems parameter toegevoegd
+| Formaat | Icoon | Kleur |
+| --- | --- | --- |
+| klein | 🎪 | groen |
+| middel | 🎠 | oranje |
+| groot | 🎡 | rood |
+
+De API geeft het veld `omvang`, maar gebruikt niet altijd een van deze drie
+formaten (bijvoorbeeld de generieke waarde "kermis"). De module neemt een
+expliciet klein/middel/groot over en gebruikt anders het bestaande tent-icoon
+met groene rand als neutrale weergaveconventie, niet als feitelijke classificatie.
+Via `sizeOverrides` kan het formaat voor specifieke kermissen worden aangepast.
+Een exacte detail-URL heeft voorrang op een naam, die weer voorrang heeft op
+een plaatsnaam. De getoonde titel blijft de plaatsnaam.
+
+## Verversen en storingen
+
+Een klein zoekresultaat wordt standaard om de 12 uur opgehaald, met een minimum
+van 6 uur. De weergave/afteller wordt iedere minuut bijgewerkt, zonder extra
+API-verzoek zolang het geheugenresultaat geldig is. Bij een storing blijft een
+eerder succesvol resultaat maximaal 48 uur zichtbaar, met een melding dat dit
+de laatst opgehaalde gegevens zijn. De module wacht minstens een uur voor een
+nieuwe poging en respecteert een langere Retry-After van de server.
+
+## Upgrade vanaf v1.1.1
+
+De oude beheerinterface op poort 3001 wordt niet meer gestart; de nieuwe module
+leest en schrijft `kermisdata.json` niet. Bewaar je oude JSON-bestand als je
+handmatig ingevoerde kermissen wilt bewaren. De oorspronkelijke CSS-regels en
+icoonkeuzes blijven intact. Er is alleen een compacte verplichte bronvermelding
+en de plaatsnaam is een link geworden. Na aanpassing van config.js, herstart
+MagicMirror (bijvoorbeeld met `pm2 restart MagicMirror` wanneer dat de naam is
+van je PM2-proces).
+
+## Tests
+
+`npm test` voert offline tests uit op MCP-verzoek/antwoord, configuratie,
+foutafhandeling, cache, kaartweergave en datumlogica, zonder verzoeken naar
+Kermis.nl. Een stateloze JSON-RPC tools/call is ook live gecontroleerd tijdens
+ontwikkeling.
